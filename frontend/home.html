@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movies — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container">
+    <!-- Now Playing Banner -->
+    <div class="player-box" id="playerBox">
+      <div>
+        <div style="font-size:0.8rem;color:#e50914;font-weight:700;">NOW STREAMING</div>
+        <div id="nowPlayingTitle" style="font-size:1.2rem;font-weight:700;"></div>
+        <div id="nowPlayingUrl" class="muted"></div>
+      </div>
+      <button class="secondary sm" onclick="document.getElementById('playerBox').style.display='none'">Close Player</button>
+    </div>
+
+    <!-- Search Bar -->
+    <section class="card">
+      <div class="row">
+        <input id="searchQ" placeholder="Search movies by title..." style="flex:1;min-width:200px;margin-bottom:0;" />
+        <select id="searchGenre" style="max-width:180px;margin-bottom:0;">
+          <option value="">All Genres</option>
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Action">Action</option>
+          <option value="Animation">Animation</option>
+          <option value="Thriller">Thriller</option>
+        </select>
+        <button onclick="searchMovies()">Search</button>
+        <button class="secondary" onclick="loadMovies()">Reset</button>
+      </div>
+    </section>
+
+    <!-- Recommended For You -->
+    <section>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <h2>Recommended For You</h2>
+        <span class="muted" id="recReason"></span>
+      </div>
+      <div class="grid-3" id="recGrid"></div>
+    </section>
+
+    <!-- All Movies -->
+    <section>
+      <h2>Browse Movies</h2>
+      <div class="grid-3" id="movieGrid"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireProfile();
+    if (session) {
+      renderNavbar("home");
+      Promise.all([loadMovies(), loadRecommendations()]);
+    }
+
+    function movieCardHtml(m) {
+      return `
+        <div class="movie-card">
+          <div>
+            <div class="movie-title">${m.title}</div>
+            <div class="muted">${m.genre} • ${m.year} • ${m.duration_min} min</div>
+          </div>
+          <div class="row">
+            <button class="sm" onclick="playMovie('${m.movie_id}', '${m.title}', '${m.stream_url}')">▶ Play</button>
+            <button class="secondary sm" onclick="addWatchlist('${m.movie_id}')">+ My List</button>
+            <a href="reviews.html?movie=${m.movie_id}" class="btn secondary sm">Reviews</a>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadMovies() {
+      document.getElementById("searchQ").value = "";
+      document.getElementById("searchGenre").value = "";
+      const data = await api(`${URLS.catalog}/movies`);
+      document.getElementById("movieGrid").innerHTML = data.movies.map(movieCardHtml).join("");
+    }
+
+    async function searchMovies() {
+      const q = document.getElementById("searchQ").value.trim();
+      const genre = document.getElementById("searchGenre").value;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (genre) params.set("genre", genre);
+      const data = await api(`${URLS.search}/search?${params.toString()}`);
+      document.getElementById("movieGrid").innerHTML = data.results.length
+        ? data.results.map(movieCardHtml).join("")
+        : `<p class="muted">No matching movies found.</p>`;
+    }
+
+    async function loadRecommendations() {
+      const data = await api(`${URLS.recs}/recommendations/${session.profileId}`);
+      document.getElementById("recReason").textContent = data.reason;
+      document.getElementById("recGrid").innerHTML = data.recommendations.map(movieCardHtml).join("");
+    }
+
+    async function playMovie(movieId, title, streamUrl) {
+      await api(`${URLS.history}/history/play`, {
+        method: "POST",
+        body: JSON.stringify({ profile_id: session.profileId, movie_id: movieId, progress_sec: 1200, completed: false }),
+      });
+      document.getElementById("nowPlayingTitle").textContent = title;
+      document.getElementById("nowPlayingUrl").textContent = `Stream: ${streamUrl}`;
+      document.getElementById("playerBox").style.display = "flex";
+      await loadRecommendations();
+      toast(`Playing "${title}"`);
+    }
+
+    async function addWatchlist(movieId) {
+      await api(`${URLS.watchlist}/watchlist`, {
+        method: "POST",
+        body: JSON.stringify({ profile_id: session.profileId, movie_id: movieId }),
+      });
+      toast("Added to My List");
+    }
+  </script>
+</body>
+</html>

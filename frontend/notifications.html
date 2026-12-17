@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="centered-wide">
+    <div class="card">
+      <h1>Notifications Inbox</h1>
+      <p class="muted" style="margin-bottom:16px;">Account alerts and payment receipts.</p>
+      <div id="notifBox"></div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireProfile();
+    if (session) {
+      renderNavbar("notifications");
+      loadNotifications();
+    }
+
+    async function loadNotifications() {
+      const data = await api(`${URLS.notifs}/notifications/${session.userId}`);
+      document.getElementById("notifBox").innerHTML = data.notifications.length
+        ? data.notifications.slice().reverse().map(n => `
+            <div class="list-item" style="flex-direction:column;align-items:flex-start;">
+              <strong>${n.title}</strong>
+              <span class="muted">${n.message}</span>
+            </div>`).join("")
+        : `<p class="muted">No notifications yet.</p>`;
+    }
+  </script>
+</body>
+</html>

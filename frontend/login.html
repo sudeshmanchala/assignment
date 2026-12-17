@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <a href="login.html" class="brand">STREAMFLIX</a>
+  </header>
+
+  <main class="centered">
+    <div class="card">
+      <h1>Sign In</h1>
+      <p class="muted" style="margin-bottom:18px;">Use demo account <strong>alice@ott.com / pass123</strong> or register a new account.</p>
+
+      <label>Email</label>
+      <input id="email" value="alice@ott.com" />
+
+      <label>Password</label>
+      <input id="password" type="password" value="pass123" />
+
+      <label>Name (only for Register)</label>
+      <input id="name" placeholder="Your name" />
+
+      <div class="row">
+        <button onclick="handleLogin()" style="flex:1;">Sign In</button>
+        <button class="secondary" onclick="handleRegister()" style="flex:1;">Register</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    async function handleLogin() {
+      try {
+        const data = await api(`${URLS.auth}/login`, {
+          method: "POST",
+          body: JSON.stringify({ email: email.value.trim(), password: password.value }),
+        });
+        let userName = email.value.split("@")[0];
+        try {
+          const u = await api(`${URLS.users}/users/${data.user_id}`);
+          userName = u.name;
+        } catch {}
+        setSession({ userId: data.user_id, userName, token: data.token, profileId: "", profileName: "" });
+        window.location.href = "profiles.html";
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function handleRegister() {
+      const userName = name.value.trim() || email.value.split("@")[0];
+      try {
+        const data = await api(`${URLS.auth}/register`, {
+          method: "POST",
+          body: JSON.stringify({ email: email.value.trim(), password: password.value, name: userName }),
+        });
+        setSession({ userId: data.user_id, userName, token: data.token, profileId: "", profileName: "" });
+        window.location.href = "profiles.html";
+      } catch (e) { toast(e.message, true); }
+    }
+  </script>
+</body>
+</html>

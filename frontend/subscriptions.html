@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Plans — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="centered-wide">
+    <div class="row" style="justify-content:space-between;margin-bottom:20px;">
+      <div>
+        <h1>Choose Your Plan</h1>
+        <p class="muted" id="currentPlanText">Checking subscription status...</p>
+      </div>
+      <a href="home.html" class="btn secondary" id="continueBtn" style="display:none;">Continue to Movies →</a>
+    </div>
+
+    <div class="grid-3" id="plansGrid" style="margin-bottom:28px;"></div>
+
+    <div class="card">
+      <h2>Payment Confirmation</h2>
+      <p class="muted">Selecting a plan processes payment via <code>payment-service</code> and sends a receipt to <code>notification-service</code>.</p>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireProfile();
+    if (session) {
+      renderNavbar("subscriptions");
+      loadPage();
+    }
+
+    async function loadPage() {
+      const [plansData, statusData] = await Promise.all([
+        api(`${URLS.subs}/plans`),
+        api(`${URLS.subs}/status/${session.userId}`),
+      ]);
+
+      const activePlan = statusData.status === "active" ? statusData.plan_id : null;
+      document.getElementById("currentPlanText").innerHTML = activePlan
+        ? `Current active plan: <strong style="color:#10b981;">${activePlan.toUpperCase()}</strong>`
+        : "No active plan yet. Pick one below to continue.";
+
+      if (activePlan) {
+        document.getElementById("continueBtn").style.display = "inline-flex";
+      }
+
+      document.getElementById("plansGrid").innerHTML = plansData.plans.map(p => `
+        <div class="plan-card ${p.plan_id === activePlan ? "active" : ""}">
+          <div>
+            <h2>${p.name}</h2>
+            <div class="price">$${p.price}<span class="muted">/mo</span></div>
+            <p class="muted" style="margin-top:8px;">Watch on up to ${p.screens} screen(s)</p>
+          </div>
+          <button onclick="subscribe('${p.plan_id}')">
+            ${p.plan_id === activePlan ? "Subscribed ✓ (Re-subscribe)" : "Subscribe & Continue"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function subscribe(planId) {
+      try {
+        await api(`${URLS.subs}/subscribe`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: session.userId, plan_id: planId, payment_method: "card" }),
+        });
+        toast(`Subscribed to ${planId}! Redirecting to Movies...`);
+        setTimeout(() => { window.location.href = "home.html"; }, 700);
+      } catch (e) { toast(e.message, true); }
+    }
+  </script>
+</body>
+</html>

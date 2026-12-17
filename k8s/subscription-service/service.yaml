@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: subscription-service
+  namespace: ott
+spec:
+  type: ClusterIP
+  selector:
+    app: subscription-service
+  ports:
+    - port: 8008
+      targetPort: 8008

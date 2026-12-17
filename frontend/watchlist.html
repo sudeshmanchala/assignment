@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My List &amp; History — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="container">
+    <div class="grid-2">
+      <section class="card">
+        <h2>My Watchlist</h2>
+        <div id="watchlistBox"></div>
+      </section>
+
+      <section class="card">
+        <h2>Continue Watching (Playback History)</h2>
+        <div id="historyBox"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireProfile();
+    let movies = [];
+
+    if (session) {
+      renderNavbar("watchlist");
+      init();
+    }
+
+    async function init() {
+      const mData = await api(`${URLS.catalog}/movies`);
+      movies = mData.movies;
+      await Promise.all([loadWatchlist(), loadHistory()]);
+    }
+
+    function movieTitle(id) {
+      const m = movies.find(x => x.movie_id === id);
+      return m ? `${m.title} (${m.genre})` : id;
+    }
+
+    async function loadWatchlist() {
+      const data = await api(`${URLS.watchlist}/watchlist/${session.profileId}`);
+      document.getElementById("watchlistBox").innerHTML = data.watchlist.length
+        ? data.watchlist.map(id => `
+            <div class="list-item">
+              <span>${movieTitle(id)}</span>
+              <button class="secondary sm" onclick="removeItem('${id}')">Remove</button>
+            </div>`).join("")
+        : `<p class="muted">Your watchlist is empty. Add movies from the Movies page.</p>`;
+    }
+
+    async function removeItem(movieId) {
+      await api(`${URLS.watchlist}/watchlist/${session.profileId}/${movieId}`, { method: "DELETE" });
+      await loadWatchlist();
+      toast("Removed from My List");
+    }
+
+    async function loadHistory() {
+      const data = await api(`${URLS.history}/history/${session.profileId}`);
+      document.getElementById("historyBox").innerHTML = data.history.length
+        ? data.history.map(h => `
+            <div class="list-item">
+              <span>${movieTitle(h.movie_id)}</span>
+              <span class="muted">${Math.round(h.progress_sec / 60)} min watched</span>
+            </div>`).join("")
+        : `<p class="muted">No playback history yet.</p>`;
+    }
+  </script>
+</body>
+</html>

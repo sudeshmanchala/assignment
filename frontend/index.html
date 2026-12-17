@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>StreamFlix</title>
+  <script src="app.js"></script>
+  <script>
+    const s = getSession();
+    if (!s.userId) window.location.replace("login.html");
+    else if (!s.profileId) window.location.replace("profiles.html");
+    else window.location.replace("home.html");
+  </script>
+</head>
+<body></body>
+</html>

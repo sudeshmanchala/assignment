@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-service
+  namespace: ott
+spec:
+  type: ClusterIP
+  selector:
+    app: search-service
+  ports:
+    - port: 8005
+      targetPort: 8005

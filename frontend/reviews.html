@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reviews — StreamFlix</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <main class="centered-wide">
+    <div class="card">
+      <h1>Movie Reviews &amp; Ratings</h1>
+      <div class="row" style="margin:14px 0;">
+        <select id="movieSelect" onchange="loadReviews()" style="flex:1;margin-bottom:0;"></select>
+        <select id="ratingSelect" style="width:110px;margin-bottom:0;">
+          <option value="5">5 ★</option>
+          <option value="4">4 ★</option>
+          <option value="3">3 ★</option>
+          <option value="2">2 ★</option>
+          <option value="1">1 ★</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:20px;">
+        <input id="commentInput" placeholder="Write your review..." style="flex:1;margin-bottom:0;" />
+        <button onclick="postReview()">Post Review</button>
+      </div>
+
+      <p class="muted" id="avgText" style="margin-bottom:12px;"></p>
+      <div id="reviewsBox"></div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireProfile();
+    if (session) {
+      renderNavbar("reviews");
+      init();
+    }
+
+    async function init() {
+      const data = await api(`${URLS.catalog}/movies`);
+      const sel = document.getElementById("movieSelect");
+      sel.innerHTML = data.movies.map(m => `<option value="${m.movie_id}">${m.title}</option>`).join("");
+      const preselected = new URLSearchParams(window.location.search).get("movie");
+      if (preselected) sel.value = preselected;
+      await loadReviews();
+    }
+
+    async function loadReviews() {
+      const mid = document.getElementById("movieSelect").value;
+      if (!mid) return;
+      const data = await api(`${URLS.reviews}/reviews/movie/${mid}`);
+      document.getElementById("avgText").innerHTML = `Average Rating: <strong>${data.average_rating} ★</strong> (${data.reviews.length} reviews)`;
+      document.getElementById("reviewsBox").innerHTML = data.reviews.length
+        ? data.reviews.map(r => `
+            <div class="list-item">
+              <span><strong>${r.user_id}</strong>: ${r.comment}</span>
+              <span>${r.rating} ★</span>
+            </div>`).join("")
+        : `<p class="muted">No reviews yet for this movie.</p>`;
+    }
+
+    async function postReview() {
+      const movie_id = document.getElementById("movieSelect").value;
+      const rating = Number(document.getElementById("ratingSelect").value);
+      const comment = document.getElementById("commentInput").value.trim();
+      if (!comment) return toast("Please enter a comment", true);
+      await api(`${URLS.reviews}/reviews`, {
+        method: "POST",
+        body: JSON.stringify({ movie_id, user_id: session.userId, rating, comment }),
+      });
+      document.getElementById("commentInput").value = "";
+      await loadReviews();
+      toast("Review posted!");
+    }
+  </script>
+</body>
+</html>

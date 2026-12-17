@@ -1,0 +1,109 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ott-api-ingress
+  namespace: ott
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /auth(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: auth-service
+                port:
+                  number: 8001
+          - path: /users(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: user-service
+                port:
+                  number: 8002
+          - path: /profiles(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: profile-service
+                port:
+                  number: 8003
+          - path: /movies(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: catalog-service
+                port:
+                  number: 8004
+          - path: /search(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: search-service
+                port:
+                  number: 8005
+          - path: /watchlist(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: watchlist-service
+                port:
+                  number: 8006
+          - path: /history(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: history-service
+                port:
+                  number: 8007
+          - path: /subscriptions(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: subscription-service
+                port:
+                  number: 8008
+          # payment-service (8009) is intentionally internal-only (ClusterIP)
+          - path: /recommendations(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: recommendation-service
+                port:
+                  number: 8010
+          - path: /reviews(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: review-service
+                port:
+                  number: 8011
+          - path: /notifications(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8012
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ott-frontend-ingress
+  namespace: ott
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
